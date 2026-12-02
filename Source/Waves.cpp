@@ -1,4 +1,5 @@
 #include "Waves.h"
+#include "JdRom.h"
 #include <algorithm>
 #include <cmath>
 #include <complex>
@@ -211,6 +212,9 @@ WaveBank::WaveBank()
         float a = 0;
         v.push_back (oneShot ("RUMBLE", make (2.0, [&] (double, float n) { a += 0.01f * (n - a); return a; }), 261.63, true, "RUMORE"));
     }
+    numBuiltIn = (int) v.size();
+    // onde originali del JD-800, se le ROM sono nella cartella (uso personale; non fanno parte del progetto)
+    romMsg = loadJdRoms (defaultRomFolder(), v);
 }
 
 const WaveBank& WaveBank::get()

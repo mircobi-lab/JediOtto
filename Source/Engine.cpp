@@ -121,7 +121,7 @@ struct Engine::Impl
 
     struct ToneState
     {
-        double phase = 0, pos = 0; bool finished = false;
+        double phase = 0, pos = 0; bool finished = false; int zone = 0;
         Env fEnv, aEnv; float pTime = 0;
         Svf f1, f2;
         std::array<float, 2> lPhase {}, lTime {}, lHeld {};
@@ -181,6 +181,7 @@ struct Engine::Impl
             const auto& tp = p.tone[(size_t) k];
             const auto& w = bank[tp.wave];
             t.phase = w.cycles > 1 ? (double) (rng() % 1000) / 1000.0 * w.cycles : 0.0;   // gli insiemi partono in punti diversi
+            if (w.multi) t.zone = w.zoneFor (note);
             t.fEnv.start(); t.aEnv.start();
             t.randomSemis = uni (rng) * tp.random * 0.5f;
             for (int l = 0; l < 2; ++l) { t.lPhase[(size_t) l] = tp.lSync[(size_t) l] ? 0.f : freeLfo[(size_t) k][(size_t) l]; t.lTime[(size_t) l] = 0; t.lHeld[(size_t) l] = uni (rng); }
@@ -268,6 +269,33 @@ struct Engine::Impl
 
             // generatore d'onda
             const double inc = hz / sr;
+            if (w.multi)
+            {
+                // campione della ROM: velocita' di lettura secondo la nota, loop o fine
+                const auto& z = w.zones[(size_t) std::clamp (t.zone, 0, (int) w.zones.size() - 1)];
+                const double rateZ = hz / z.naturalHz * 32000.0 / sr;
+                const int len = (int) z.data.size();
+                for (int i = 0; i < n; ++i)
+                {
+                    float s = 0;
+                    if (! t.finished && len > 1)
+                    {
+                        const int i0 = (int) t.pos; const float fr = (float) (t.pos - i0);
+                        const int i1 = i0 + 1 < len ? i0 + 1 : (z.loop ? z.loopStart : i0);
+                        s = (z.data[(size_t) i0] * (1 - fr) + z.data[(size_t) i1] * fr) * z.gain;
+                        t.pos += rateZ;
+                        if (t.pos >= len) { if (z.loop) { while (t.pos >= len) t.pos -= (len - z.loopStart); } else t.finished = true; }
+                    }
+                    if (tp.fType < 3)
+                    {
+                        s = t.f1.run (s, g, kq, tp.fType);
+                        if (tp.slope24) s = t.f2.run (s, g, kq, tp.fType);
+                    }
+                    s *= amp;
+                    L[i] += s * panL; R[i] += s * panR;
+                }
+                continue;
+            }
             int lvl = 0;
             if (! w.oneShot)
             {

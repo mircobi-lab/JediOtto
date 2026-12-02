@@ -33,6 +33,8 @@ int main (int argc, char** argv)
         return 0;
     }
     proc.setCurrentProgram (argc > 2 ? std::atoi (argv[2]) : 1);
+    if (argc > 3)    // onda da mettere sul tone A (per provare le onde della ROM)
+        if (auto* p = proc.params.getParameter ("a_wave")) p->setValueNotifyingHost (p->convertTo0to1 ((float) std::atoi (argv[3])));
     juce::AudioBuffer<float> buf (2, block);
     juce::MidiBuffer midi;
     for (int n : { 57, 60, 64, 67 }) midi.addEvent (juce::MidiMessage::noteOn (1, n, (juce::uint8) 100), 0);

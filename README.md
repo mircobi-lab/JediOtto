@@ -78,3 +78,17 @@ L'icona delle app la genera `Assets/brand/make_icon.py` (Python con Pillow).
 ## Licenza
 
 GPL v3. Font del kit MBStudioUI con le rispettive licenze libere nella cartella `MBStudioUI`.
+
+## Le onde originali del JD-800 (solo per uso personale)
+
+Chi ha le ROM d'onda del proprio JD-800 può farle leggere a JediOtto. Le tre ROM d'onda (da 1 MB ciascuna) vanno copiate nella cartella:
+
+- Mac: `~/Documents/MBStudio91/JediOtto/ROM`
+- Windows: `Documenti\MBStudio91\JediOtto\ROM`
+- Linux: `~/Documents/MBStudio91/JediOtto/ROM`
+
+Il nome dei file non conta: JediOtto le riconosce dal contenuto. All'avvio le sbroglia, ne legge le tabelle (nome, divisioni di tastiera, inizio, loop, nota di ogni campione) e decodifica i campioni. Nel menu WAVE compaiono 108 onde in più, da `JD 001 Syn Saw 1` a `JD 108 Wind Chime`, nell'ordine ufficiale. Il display dice quante onde ha trovato.
+
+Le ROM non fanno parte di questo progetto e non vanno pubblicate. Il formato è stato reimplementato da zero a partire da descrizioni pubbliche; i nomi e la numerazione delle onde vengono dal manuale Roland della JD-800 Model Expansion ([PDF](https://static.roland.com/assets/media/pdf/JUPITER-X_Xm_JD-800_eng01_W.pdf)). L'intonazione di ogni campione è ricavata dai campi della tabella e controllata con `jediotto_rom_test`: 68 onde intonate su 71 misurabili stanno entro 40 cent; le altre sono suoni non armonici o a quinta (per esempio EML 5th).
+
+Se in un progetto c'è un'onda della ROM e le ROM poi non ci sono, quel tone usa l'ultima onda disponibile.

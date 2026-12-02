@@ -29,12 +29,14 @@ else()
 endif()
 
 # Motore senza JUCE: serve anche allo strumento di prova
-add_library(jediotto_engine STATIC Source/Engine.cpp Source/Waves.cpp)
+add_library(jediotto_engine STATIC Source/Engine.cpp Source/Waves.cpp Source/JdRom.cpp)
 target_include_directories(jediotto_engine PUBLIC Source)
 target_compile_definitions(jediotto_engine PUBLIC _USE_MATH_DEFINES)
 
 add_executable(jediotto_render tools/render.cpp)
 target_link_libraries(jediotto_render PRIVATE jediotto_engine)
+add_executable(jediotto_rom_test tools/rom_test.cpp)
+target_link_libraries(jediotto_rom_test PRIVATE jediotto_engine)
 add_executable(jediotto_release_test tools/release_test.cpp)
 target_link_libraries(jediotto_release_test PRIVATE jediotto_engine)
 

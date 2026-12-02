@@ -304,7 +304,18 @@ void JediOttoEditor::paint (juce::Graphics& g)
         auto pic = in.removeFromRight (120.f);
         g.setColour (C::ledGreen);
         juce::Path pth;
-        if (! wave.oneShot)
+        if (wave.multi)
+        {
+            const auto& z = wave.zones[wave.zones.size() / 2];
+            const int N = juce::jmin ((int) z.data.size(), 24000);
+            for (int x = 0; x < (int) pic.getWidth() && N > 0; ++x)
+            {
+                float pk = 0; const int s0 = x * N / (int) pic.getWidth(), s1 = juce::jmax (s0 + 1, (x + 1) * N / (int) pic.getWidth());
+                for (int i = s0; i < s1; ++i) pk = juce::jmax (pk, std::abs (z.data[(size_t) i]));
+                g.drawVerticalLine ((int) pic.getX() + x, pic.getCentreY() - pk * pic.getHeight() * 0.42f, pic.getCentreY() + pk * pic.getHeight() * 0.42f);
+            }
+        }
+        else if (! wave.oneShot)
         {
             const auto& tab = wave.levels[2];
             const int cyc = juce::jmin (wave.cycles, 2), N = (int) tab.size() / wave.cycles * cyc;
@@ -328,9 +339,10 @@ void JediOttoEditor::paint (juce::Graphics& g)
         g.strokePath (pth, juce::PathStrokeType (1.5f));
         g.setFont (ui::Fonts::display (22.f));
         g.setColour (C::print);
-        g.drawText (juce::String::fromUTF8 (proc.currentName.toRawUTF8()), in.removeFromTop (26.f), juce::Justification::centredLeft, true);
-        g.setFont (ui::Fonts::label (12.f));
+        g.drawText (juce::String::fromUTF8 (proc.currentName.toRawUTF8()), in.removeFromTop (24.f), juce::Justification::centredLeft, true);
+        g.setFont (ui::Fonts::label (11.f));
         g.setColour (C::printDim);
+        g.drawText (juce::String (WaveBank::get().romMessage()), in.removeFromBottom (12.f), juce::Justification::left, true);
         g.drawText ("EDIT TONE " + juce::String (toneLetter (editTone)) + "   " + juce::String (wave.name) + "  (" + juce::String (wave.group) + ")   VOCI " + juce::String (proc.voicesPlaying.load()),
                     in, juce::Justification::centredLeft, true);
     }
