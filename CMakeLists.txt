@@ -35,6 +35,8 @@ target_compile_definitions(jediotto_engine PUBLIC _USE_MATH_DEFINES)
 
 add_executable(jediotto_render tools/render.cpp)
 target_link_libraries(jediotto_render PRIVATE jediotto_engine)
+add_executable(jediotto_release_test tools/release_test.cpp)
+target_link_libraries(jediotto_release_test PRIVATE jediotto_engine)
 
 set(JO_FORMATS VST3 Standalone)
 if(APPLE)

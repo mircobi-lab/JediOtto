@@ -21,7 +21,8 @@ struct Env
 {
     int stage = 0; float value = 0, from = 0, t = 0, len = 1;
     void start() { stage = 1; from = value; t = 0; }
-    void release (float rt) { if (stage > 0 && stage < 5) { stage = 4; from = value; t = 0; len = seconds (rt); } }
+    // il rilascio vale da qualsiasi fase, tenuta compresa (prima la tenuta lo ignorava e le note restavano accese)
+    void release (float rt) { if (stage != 0 && stage != 4 && stage != 5) { stage = 4; from = value; t = 0; len = seconds (rt); } }
     float run (float dt, float t1, float l1, float t2, float l2, float t3, float l3)
     {
         auto seg = [&] (float target, float timeV, int next)
@@ -37,7 +38,7 @@ struct Env
             case 1: seg (l1, t1, 2); break;
             case 2: seg (l2, t2, 3); break;
             case 3: seg (l3, t3, 9); break;
-            case 9: value = l3; break;                 // tenuta
+            case 9: value = l3; if (l3 < 1e-5f) stage = 5; break;   // tenuta; a livello zero la voce e' finita
             case 4: { t += dt; const float x = std::min (1.f, t / len);
                       value = from * (1.f - x) * (1.f - x);   // coda curva verso lo zero
                       if (x >= 1.f) { stage = 5; value = 0; } break; }
@@ -221,7 +222,7 @@ struct Engine::Impl
         {
             const auto& tp = p.tone[(size_t) k];
             auto& t = x.t[(size_t) k];
-            if (! tp.on) { t.aEnv.run ((float) n * dt, tp.aT1, tp.aL1, tp.aT2, tp.aL2, tp.aT3, tp.aL3); if (! t.aEnv.done()) anyAlive = true; continue; }
+            if (! tp.on) { t.aEnv.run ((float) n * dt, tp.aT1, tp.aL1, tp.aT2, tp.aL2, tp.aT3, tp.aL3); continue; }   // un tone spento non tiene viva la voce
             const auto& w = bank[tp.wave];
             // parametri a frequenza di controllo (una volta per blocco)
             const float blockT = (float) n * dt;
