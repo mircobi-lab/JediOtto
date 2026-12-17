@@ -1,5 +1,5 @@
 # Compila MBStudio91 JediOtto su GitHub a ogni aggiornamento del ramo main:
-#  - Mac: VST3 + AU + app, binario universale (Apple Silicon e Intel), firma ad hoc, controllo con pluginval
+#  - Mac (sul ramo main con i secret Apple: firma Developer ID, notarizzazione e installer .pkg): VST3 + AU + app, binario universale (Apple Silicon e Intel), firma ad hoc, controllo con pluginval
 #  - Windows: VST3 + app (x64)
 # I file pronti vengono pubblicati nella pagina "Releases" del repository: non serve scaricare i sorgenti.
 name: build
@@ -16,18 +16,31 @@ jobs:
   mac:
     name: macOS universale
     runs-on: macos-latest
+    env:
+      FIRMA: ${{ (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')) && secrets.MACOS_CERT_P12 != '' && secrets.APPLE_APP_PASSWORD != '' && secrets.APPLE_TEAM_ID != '' }}
     steps:
       - uses: actions/checkout@v4
       - name: Configura
         run: cmake -S . -B build -G Xcode -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0
       - name: Compila
         run: cmake --build build --config Release --target JediOtto_VST3 JediOtto_AU JediOtto_Standalone -- -quiet
+      - name: Firma Developer ID e notarizzazione Apple
+        if: env.FIRMA == 'true'
+        env:
+          MACOS_CERT_P12: ${{ secrets.MACOS_CERT_P12 }}
+          MACOS_CERT_PASSWORD: ${{ secrets.MACOS_CERT_PASSWORD }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
+        run: |
+          cd "build/JediOtto_artefacts/Release"
+          bash "$GITHUB_WORKSPACE/.github/firma-mac.sh" "JediOtto" "fun.mbstudio91.jediotto" "0.1.${{ github.run_number }}" "VST3/JediOtto.vst3" "AU/JediOtto.component" "Standalone/JediOtto.app"
       - name: Firma ad hoc e comprimi
         run: |
           cd "build/JediOtto_artefacts/Release"
-          codesign --force --deep -s - "VST3/JediOtto.vst3"
-          codesign --force --deep -s - "AU/JediOtto.component"
-          codesign --force --deep -s - "Standalone/JediOtto.app"
+          [ "$FIRMA" = true ] || codesign --force --deep -s - "VST3/JediOtto.vst3"
+          [ "$FIRMA" = true ] || codesign --force --deep -s - "AU/JediOtto.component"
+          [ "$FIRMA" = true ] || codesign --force --deep -s - "Standalone/JediOtto.app"
           ditto -c -k --keepParent "VST3/JediOtto.vst3"      "JediOtto-VST3-mac.zip"
           ditto -c -k --keepParent "AU/JediOtto.component"   "JediOtto-AU-mac.zip"
           ditto -c -k --keepParent "Standalone/JediOtto.app" "JediOtto-App-mac.zip"
@@ -39,7 +52,9 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: mac
-          path: build/JediOtto_artefacts/Release/*.zip
+          path: |
+            build/JediOtto_artefacts/Release/*.zip
+            build/JediOtto_artefacts/Release/*.pkg
 
   windows:
     name: Windows x64
@@ -116,6 +131,7 @@ jobs:
             Compilato automaticamente da GitHub dal commit ${{ github.sha }}.
 
             **Mac** (Apple Silicon e Intel, macOS 11 o successivo)
+            - JediOtto-mac.pkg: installer firmato e notarizzato da Apple, doppio clic e installa tutto (se manca, la versione non è firmata: usa gli zip qui sotto)
             - JediOtto-VST3-mac.zip: estrai e copia in ~/Library/Audio/Plug-Ins/VST3/
             - JediOtto-AU-mac.zip: estrai e copia in ~/Library/Audio/Plug-Ins/Components/
             - JediOtto-App-mac.zip: versione autonoma, va in Applicazioni
@@ -129,5 +145,7 @@ jobs:
             **Linux** (64 bit)
             - JediOtto-VST3-linux.zip: estrai in ~/.vst3/
             - JediOtto-App-linux.zip: versione autonoma
-          files: dist/*.zip
+          files: |
+            dist/*.zip
+            dist/*.pkg
           fail_on_unmatched_files: false
